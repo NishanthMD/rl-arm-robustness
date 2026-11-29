@@ -15,6 +15,15 @@ python -m pytest -q tests          # HER buffer + normalizer tests
 python -m scripts.check_setup      # envs, randomization, agent, rendering
 ```
 
+## See the arm
+
+Training runs without a window so it's fast. To watch the arm in a live 3D window:
+
+```bash
+python -m scripts.watch --env FetchPush                       # untrained, random moves
+python -m scripts.watch --run results/reach_baseline/seed0    # after training FetchReach
+```
+
 ## Step 1: FetchReach (minutes)
 
 ```bash
@@ -71,6 +80,8 @@ envs/fetch.py          Fetch env builder, physics randomization wrapper, test co
 scripts/train.py       training loop, evaluation, CSV logging, checkpoints
 scripts/evaluate.py    test trained agents on every physics condition
 scripts/plot.py        learning curves and robustness bar chart
+scripts/watch.py       live 3D window of the arm (random or trained)
+scripts/record_video.py  save the arm as MP4/GIF
 scripts/run_all.py     run all experiments x seeds in parallel, resumable
 scripts/sb3_baseline.py  Stable-Baselines3 SAC+HER for comparison
 configs/               one YAML per experiment
