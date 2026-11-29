@@ -32,9 +32,18 @@ def main():
     p.add_argument("--total-steps", type=int, help="override the config")
     p.add_argument("--device", default=None)
     p.add_argument("--out", default=None)
+    p.add_argument("--set", nargs="+", default=[], metavar="KEY=VALUE",
+                   help="override config values, e.g. --set name=reach_tau agent.tau=0.005")
     args = p.parse_args()
 
     cfg = load_config(args.config)
+    for item in args.set:
+        key, value = item.split("=", 1)
+        *parents, last = key.split(".")
+        node = cfg
+        for k in parents:
+            node = node.setdefault(k, {})
+        node[last] = yaml.safe_load(value)
     if args.total_steps:
         cfg["total_steps"] = args.total_steps
     cfg["seed"] = args.seed
