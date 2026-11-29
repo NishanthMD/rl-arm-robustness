@@ -1,0 +1,5 @@
+base: push_base.yaml
+name: push_dr_noise
+train_physics:
+  action_noise: 0.05     # std, actions are in [-1, 1]
+  obs_noise: 0.005       # std, positions are in metres (5 mm)

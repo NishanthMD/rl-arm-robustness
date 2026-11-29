@@ -1,0 +1,4 @@
+base: push_base.yaml
+name: push_dr_mass
+train_physics:
+  mass_scale: [0.5, 2.0]

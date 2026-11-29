@@ -1,0 +1,4 @@
+base: push_base.yaml
+name: push_dr_friction
+train_physics:
+  friction_scale: [0.5, 1.5]

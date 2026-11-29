@@ -1,0 +1,21 @@
+# FetchReach: move the gripper to a target point. Quick sanity check,
+# should reach ~100% success in a few minutes on a laptop.
+name: reach_baseline
+env_id: FetchReach          # newest registered version is picked automatically
+total_steps: 30000
+learning_starts: 1000
+eval_every: 2500
+eval_episodes: 20
+batch_size: 256
+buffer_size: 1000000
+gradient_steps_per_episode: 50   # = 1 update per environment step
+her_future_p: 0.8                # k = 4 relabeled goals per real goal
+device: auto
+train_physics: null              # default physics
+agent:
+  hidden: 256
+  layers: 3
+  lr: 0.001
+  gamma: 0.95
+  tau: 0.05
+  init_alpha: 1.0
