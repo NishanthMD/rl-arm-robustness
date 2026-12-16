@@ -1,0 +1,15 @@
+AdroitHandRelocateDense-v1, AdroitHandHammerDense-v1, AdroitHandDoorDense-v1 environment's reward functions were updated in v1.2.1 without an environment version update. Therefore, use gymnasium-robotics==1.2.0 for v1 reproducibility or use v2 in gymnasium-robotics>=1.4.3. See https://github.com/Farama-Foundation/Gymnasium-Robotics/pull/220 for more details
+[reach_baseline seed 0] env=FetchReach-v3 T=50 obs=10 goal=3 act=4 device=cpu
+step     2500 | eval success  1.00 | train success  0.30 | alpha 0.2293 | 252.8 steps/s |    0.2 min
+step     5000 | eval success  1.00 | train success  0.65 | alpha 0.0253 | 201.0 steps/s |    0.4 min
+step     7500 | eval success  1.00 | train success  1.00 | alpha 0.0028 | 186.0 steps/s |    0.7 min
+step    10000 | eval success  1.00 | train success  1.00 | alpha 0.0005 | 180.0 steps/s |    0.9 min
+step    12500 | eval success  1.00 | train success  1.00 | alpha 0.0003 | 176.0 steps/s |    1.2 min
+step    15000 | eval success  1.00 | train success  1.00 | alpha 0.0002 | 174.0 steps/s |    1.4 min
+step    17500 | eval success  1.00 | train success  1.00 | alpha 0.0001 | 172.8 steps/s |    1.7 min
+step    20000 | eval success  1.00 | train success  1.00 | alpha 0.0001 | 171.9 steps/s |    1.9 min
+step    22500 | eval success  1.00 | train success  1.00 | alpha 0.0001 | 171.2 steps/s |    2.2 min
+step    25000 | eval success  1.00 | train success  1.00 | alpha 0.0001 | 170.4 steps/s |    2.4 min
+step    27500 | eval success  1.00 | train success  1.00 | alpha 0.0001 | 170.0 steps/s |    2.7 min
+step    30000 | eval success  1.00 | train success  1.00 | alpha 0.0001 | 169.5 steps/s |    2.9 min
+Done. Results in /Users/apple/Documents/rl-arm-robustness/results/reach_baseline/seed0

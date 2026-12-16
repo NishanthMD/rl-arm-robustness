@@ -1,0 +1,6 @@
+2 runs to do, 3 at a time, 3 threads each
+start push_base seed 0  (log: /Users/apple/Documents/rl-arm-robustness/results/push_base/seed0/train.log)
+start push_dr_all seed 0  (log: /Users/apple/Documents/rl-arm-robustness/results/push_dr_all/seed0/train.log)
+done  push_dr_all seed 0
+done  push_base seed 0
+All done. 2 succeeded, 0 failed.

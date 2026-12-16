@@ -1,0 +1,15 @@
+experiment,seed,condition,success_rate,episodes
+push_base,0,default,0.66,50
+push_base,0,heavy_3x,0.8,50
+push_base,0,light_0.3x,0.18,50
+push_base,0,slippery_0.3x,0.32,50
+push_base,0,grippy_2x,0.58,50
+push_base,0,noisy,0.06,50
+push_base,0,combined,0.08,50
+push_dr_all,0,default,0.04,50
+push_dr_all,0,heavy_3x,0.04,50
+push_dr_all,0,light_0.3x,0.02,50
+push_dr_all,0,slippery_0.3x,0.04,50
+push_dr_all,0,grippy_2x,0.04,50
+push_dr_all,0,noisy,0.04,50
+push_dr_all,0,combined,0.04,50

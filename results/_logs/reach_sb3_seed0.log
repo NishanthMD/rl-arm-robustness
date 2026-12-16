@@ -1,0 +1,13 @@
+AdroitHandRelocateDense-v1, AdroitHandHammerDense-v1, AdroitHandDoorDense-v1 environment's reward functions were updated in v1.2.1 without an environment version update. Therefore, use gymnasium-robotics==1.2.0 for v1 reproducibility or use v2 in gymnasium-robotics>=1.4.3. See https://github.com/Farama-Foundation/Gymnasium-Robotics/pull/220 for more details
+[sb3] step     2500 | eval success  0.00 |    0.2 min
+[sb3] step     5000 | eval success  0.00 |    0.5 min
+[sb3] step     7500 | eval success  1.00 |    0.9 min
+[sb3] step    10000 | eval success  1.00 |    1.2 min
+[sb3] step    12500 | eval success  1.00 |    1.5 min
+[sb3] step    15000 | eval success  1.00 |    1.9 min
+[sb3] step    17500 | eval success  0.00 |    2.2 min
+[sb3] step    20000 | eval success  1.00 |    2.5 min
+[sb3] step    22500 | eval success  1.00 |    2.8 min
+[sb3] step    25000 | eval success  1.00 |    3.2 min
+[sb3] step    27500 | eval success  1.00 |    3.5 min
+[sb3] step    30000 | eval success  1.00 |    3.8 min
