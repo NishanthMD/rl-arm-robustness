@@ -106,10 +106,53 @@ class PhysicsRandomizer(gym.Wrapper):
         return self._noisy_obs(obs), reward, terminated, truncated, info
 
 
+def _fix_fetch_reset(env):
+    """Work around a reset bug in gymnasium-robotics 1.3.x (MuJoCo Fetch envs).
+
+    Its _reset_sim calls mj_resetData and never restores the robot's initial
+    joint positions or the mocap target set up at construction, so after every
+    reset() the robot base sits at the origin and the gripper starts at about
+    (1.435, 0.264, 0.786) instead of initial_gripper_xpos (1.342, 0.749, 0.535),
+    while goals are still sampled around initial_gripper_xpos. 1.2.x restored
+    time/qpos/qvel instead. This puts that restore back (plus the mocap target)
+    and keeps the upstream object placement unchanged."""
+    import mujoco
+    from gymnasium_robotics.envs.fetch.fetch_env import MujocoFetchEnv
+
+    u = env.unwrapped
+    if not isinstance(u, MujocoFetchEnv):
+        return
+    init_mocap_pos = u.data.mocap_pos.copy()    # state right after _env_setup
+    init_mocap_quat = u.data.mocap_quat.copy()
+
+    def _reset_sim():
+        mujoco.mj_resetData(u.model, u.data)
+        u.data.time = u.initial_time
+        u.data.qpos[:] = u.initial_qpos
+        u.data.qvel[:] = u.initial_qvel
+        u.data.mocap_pos[:] = init_mocap_pos
+        u.data.mocap_quat[:] = init_mocap_quat
+        # Object placement: same code as gymnasium-robotics 1.3.1.
+        if u.has_object:
+            object_xpos = u.initial_gripper_xpos[:2]
+            while np.linalg.norm(object_xpos - u.initial_gripper_xpos[:2]) < 0.1:
+                object_xpos = u.initial_gripper_xpos[:2] + u.np_random.uniform(
+                    -u.obj_range, u.obj_range, size=2)
+            object_qpos = u._utils.get_joint_qpos(u.model, u.data, "object0:joint")
+            assert object_qpos.shape == (7,)
+            object_qpos[:2] = object_xpos
+            u._utils.set_joint_qpos(u.model, u.data, "object0:joint", object_qpos)
+        mujoco.mj_forward(u.model, u.data)
+        return True
+
+    u._reset_sim = _reset_sim
+
+
 def make_env(env_name, physics=None, render_mode=None):
     """Build a Fetch env. physics=None gives default physics with no wrapper
     effects (the wrapper is still added so every env behaves the same)."""
     env = gym.make(resolve_env_id(env_name), render_mode=render_mode)
+    _fix_fetch_reset(env)
     return PhysicsRandomizer(env, physics)
 
 
