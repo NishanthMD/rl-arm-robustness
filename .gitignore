@@ -4,3 +4,4 @@ __pycache__/
 results/**/checkpoints/
 results/**/*.pt
 .DS_Store
+results/**/sb3_model.zip
