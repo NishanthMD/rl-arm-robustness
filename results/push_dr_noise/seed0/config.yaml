@@ -1,0 +1,22 @@
+name: push_dr_noise
+env_id: FetchPush
+total_steps: 1000000
+learning_starts: 1000
+eval_every: 20000
+eval_episodes: 20
+batch_size: 512
+buffer_size: 1000000
+gradient_steps_per_episode: 50
+her_future_p: 0.8
+device: auto
+train_physics:
+  action_noise: 0.05
+  obs_noise: 0.005
+agent:
+  hidden: 256
+  layers: 3
+  lr: 0.001
+  gamma: 0.95
+  tau: 0.05
+  init_alpha: 1.0
+seed: 0

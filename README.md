@@ -73,7 +73,7 @@ To save time: `--seeds 0 1 2` and/or `--configs configs/push_baseline.yaml confi
 
 ## Results
 
-A small first set of runs (16 Dec 2026, MacBook Pro with Apple M5, CPU only). Full setup, versions and run times are in [results/plots/summary.md](results/plots/summary.md).
+FetchReach was run on 16 Dec 2026 and FetchPush on 24 Dec 2026 (MacBook Pro with Apple M5, CPU only). Full setup, versions and run times are in [results/plots/summary.md](results/plots/summary.md).
 
 **Environment fix.** gymnasium-robotics 1.3.0/1.3.1 do not restore the robot's initial joint positions or mocap target on reset, so the gripper starts away from where goals are sampled. `envs/fetch.py` restores them, as 1.2.x did. All results below use this fix.
 
@@ -87,20 +87,52 @@ A small first set of runs (16 Dec 2026, MacBook Pro with Apple M5, CPU only). Fu
 
 ![FetchPush learning curves](results/plots/learning_curves_push.png)
 
-1 seed each, 540,000 steps, 20 eval episodes per point. push_base: 0.05 at every evaluation up to 300,000 steps, then rising to 0.95 at 520,000 and 0.60 at the final evaluation (540,000). push_dr_all: 0.05 at all 27 evaluations. It did not learn within 540,000 steps.
+5 setups, 3 seeds each, 1,000,000 steps, 20 eval episodes per point on default physics. Success at the final evaluation:
+
+| Trained with | Seed 0 | Seed 1 | Seed 2 |
+| --- | --- | --- | --- |
+| push_baseline | 0.95 | 0.80 | 0.10 |
+| push_dr_mass | 0.50 | 1.00 | 0.70 |
+| push_dr_friction | 0.95 | 1.00 | 1.00 |
+| push_dr_noise | 0.85 | 1.00 | 0.05 |
+| push_dr_all | 0.40 | 0.90 | 0.05 |
+
+Results depend strongly on the seed. push_dr_friction is the only setup where all three seeds ended at 0.95 or higher. push_baseline seed 2, push_dr_noise seed 2 and push_dr_all seed 2 ended at 0.10 or lower. push_dr_mass seeds 0 and 2 and push_dr_all seed 0 were still rising when training stopped.
 
 ### FetchPush under unseen physics
 
 ![Robustness](results/plots/robustness.png)
 
-| Experiment | default | heavy_3x | light_0.3x | slippery_0.3x | grippy_2x | noisy | combined |
+| Trained with | default | heavy_3x | light_0.3x | slippery_0.3x | grippy_2x | noisy | combined |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| push_base | 0.66 ± 0.00 | 0.80 ± 0.00 | 0.18 ± 0.00 | 0.32 ± 0.00 | 0.58 ± 0.00 | 0.06 ± 0.00 | 0.08 ± 0.00 |
-| push_dr_all | 0.04 ± 0.00 | 0.04 ± 0.00 | 0.02 ± 0.00 | 0.04 ± 0.00 | 0.04 ± 0.00 | 0.04 ± 0.00 | 0.04 ± 0.00 |
+| push_baseline | 0.67 ± 0.37 | 0.69 ± 0.41 | 0.18 ± 0.09 | 0.25 ± 0.12 | 0.58 ± 0.33 | 0.13 ± 0.12 | 0.17 ± 0.15 |
+| push_dr_mass | 0.73 ± 0.19 | 0.75 ± 0.17 | 0.21 ± 0.04 | 0.23 ± 0.13 | 0.49 ± 0.32 | 0.21 ± 0.10 | 0.19 ± 0.12 |
+| push_dr_friction | 0.97 ± 0.02 | 1.00 ± 0.00 | 0.15 ± 0.02 | 0.54 ± 0.09 | 0.83 ± 0.09 | 0.23 ± 0.05 | 0.23 ± 0.08 |
+| push_dr_noise | 0.63 ± 0.42 | 0.66 ± 0.44 | 0.07 ± 0.02 | 0.19 ± 0.12 | 0.55 ± 0.38 | 0.60 ± 0.41 | 0.67 ± 0.43 |
+| push_dr_all | 0.45 ± 0.38 | 0.55 ± 0.37 | 0.13 ± 0.10 | 0.12 ± 0.14 | 0.44 ± 0.34 | 0.50 ± 0.36 | 0.53 ± 0.39 |
 
-Success rate over 50 episodes per condition, final checkpoint. push_base succeeds in 0.66 of episodes on default physics. It is lower with noise (0.06), in the combined case (0.08), with a light object (0.18), on slippery friction (0.32) and on grippy friction (0.58), and higher with a heavy object (0.80). push_dr_all stays at 0.02 to 0.04 on every condition, which matches its training curve.
+Mean ± std over 3 seeds, 50 episodes per condition and seed, final checkpoint. Every seed is listed in [summary.md](results/plots/summary.md). Much of the spread comes from whether a seed learned the task at all.
 
-**Limits of these numbers.** One seed per FetchPush config, so the ± 0.00 means no spread was measured, not that there is none. 540,000 steps is about half of the configured 1,000,000. With 50 episodes, one episode is 0.02 of the success rate. Learning-curve points use 20 episodes, so one episode is 0.05. These runs cannot say whether physics randomization helps robustness, because push_dr_all never learned the task in this budget.
+To separate robustness from failing to learn, the table below keeps only the 9 of 15 runs that reach at least 0.85 on default physics. This cut was chosen after seeing the results.
+
+| Test condition | Group | Runs | Lowest | Highest |
+| --- | --- | --- | --- | --- |
+| noisy | trained with noise | 3 | 0.82 | 0.96 |
+| noisy | the others | 6 | 0.06 | 0.36 |
+| combined | trained with noise | 3 | 0.98 | 0.98 |
+| combined | the others | 6 | 0.10 | 0.38 |
+| slippery_0.3x | push_dr_friction | 3 | 0.46 | 0.66 |
+| slippery_0.3x | the others | 6 | 0.22 | 0.42 |
+| light_0.3x | all | 9 | 0.08 | 0.28 |
+
+Among these 9 runs:
+
+- **Noise:** the 3 runs trained with noise all score higher than the 6 trained without it, on both noisy and combined.
+- **Low friction:** the 3 push_dr_friction runs all score higher than the other 6, but the gap is small (lowest 0.46 against highest 0.42) and none is above 0.66.
+- **Light object:** no run is above 0.28, whatever it was trained on.
+- **Heavy object:** no run is below 0.96, including those trained without mass changes.
+
+**Limits of these numbers.** Three seeds per setup is few, and the spread between seeds is large, so differences between the means are not strong evidence on their own. The 9-run comparison rests on 3 runs against 6. Runs that had not learned by 1,000,000 steps may be slow rather than unable to learn. With 50 episodes, one episode is 0.02 of the success rate; learning-curve points use 20 episodes, so one episode is 0.05.
 
 ## Code
 

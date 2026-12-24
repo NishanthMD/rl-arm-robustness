@@ -1,6 +1,6 @@
 name: push_dr_all
 env_id: FetchPush
-total_steps: 540000
+total_steps: 1000000
 learning_starts: 1000
 eval_every: 20000
 eval_episodes: 20

@@ -1,0 +1,35 @@
+START run_all 2026-12-24 11:45:58 commit 8a5c4ac
+15 runs to do, 3 at a time, 3 threads each
+start push_baseline seed 2  (log: /Users/apple/Documents/rl-arm-robustness/results/push_baseline/seed2/train.log)
+start push_baseline seed 1  (log: /Users/apple/Documents/rl-arm-robustness/results/push_baseline/seed1/train.log)start push_baseline seed 0  (log: /Users/apple/Documents/rl-arm-robustness/results/push_baseline/seed0/train.log)
+
+done  push_baseline seed 0
+start push_dr_mass seed 0  (log: /Users/apple/Documents/rl-arm-robustness/results/push_dr_mass/seed0/train.log)
+done  push_baseline seed 2
+start push_dr_mass seed 1  (log: /Users/apple/Documents/rl-arm-robustness/results/push_dr_mass/seed1/train.log)
+done  push_baseline seed 1
+start push_dr_mass seed 2  (log: /Users/apple/Documents/rl-arm-robustness/results/push_dr_mass/seed2/train.log)
+done  push_dr_mass seed 2
+start push_dr_friction seed 0  (log: /Users/apple/Documents/rl-arm-robustness/results/push_dr_friction/seed0/train.log)
+done  push_dr_mass seed 0
+start push_dr_friction seed 1  (log: /Users/apple/Documents/rl-arm-robustness/results/push_dr_friction/seed1/train.log)
+done  push_dr_mass seed 1
+start push_dr_friction seed 2  (log: /Users/apple/Documents/rl-arm-robustness/results/push_dr_friction/seed2/train.log)
+done  push_dr_friction seed 0
+start push_dr_noise seed 0  (log: /Users/apple/Documents/rl-arm-robustness/results/push_dr_noise/seed0/train.log)
+done  push_dr_friction seed 1
+start push_dr_noise seed 1  (log: /Users/apple/Documents/rl-arm-robustness/results/push_dr_noise/seed1/train.log)
+done  push_dr_friction seed 2
+start push_dr_noise seed 2  (log: /Users/apple/Documents/rl-arm-robustness/results/push_dr_noise/seed2/train.log)
+done  push_dr_noise seed 0
+start push_dr_all seed 0  (log: /Users/apple/Documents/rl-arm-robustness/results/push_dr_all/seed0/train.log)
+done  push_dr_noise seed 2
+start push_dr_all seed 1  (log: /Users/apple/Documents/rl-arm-robustness/results/push_dr_all/seed1/train.log)
+done  push_dr_noise seed 1
+start push_dr_all seed 2  (log: /Users/apple/Documents/rl-arm-robustness/results/push_dr_all/seed2/train.log)
+done  push_dr_all seed 0
+done  push_dr_all seed 1
+done  push_dr_all seed 2
+All done. 15 succeeded, 0 failed.
+END run_all exit=0 2026-12-24 22:51:30
+END evaluate exit=0 2026-12-24 22:54:35
