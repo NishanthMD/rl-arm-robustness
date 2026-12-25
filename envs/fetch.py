@@ -64,6 +64,7 @@ class PhysicsRandomizer(gym.Wrapper):
         self._mass0 = self._model.body_mass.copy()
         self._inertia0 = self._model.body_inertia.copy()
         self._friction0 = self._model.geom_friction.copy()
+        self._scratch = mujoco.MjData(self._model)  # only used by mj_setConst
         self._rng = np.random.default_rng()
         self.current = dict(DEFAULT_PHYSICS)
 
@@ -74,10 +75,15 @@ class PhysicsRandomizer(gym.Wrapper):
         return float(value)
 
     def _apply(self, mass_scale, friction_scale):
+        import mujoco
+
         m = self._model
         if self._obj is not None:
             m.body_mass[self._obj] = self._mass0[self._obj] * mass_scale
             m.body_inertia[self._obj] = self._inertia0[self._obj] * mass_scale
+            # MuJoCo precomputes the object's inertia (dof_M0). Without this
+            # refresh the weight changes but the block keeps its old inertia.
+            mujoco.mj_setConst(m, self._scratch)
         m.geom_friction[:, 0] = self._friction0[:, 0] * friction_scale
 
     def _noisy_obs(self, obs):
