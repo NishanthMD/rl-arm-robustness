@@ -1,0 +1,17 @@
+START run_all 2026-12-25 13:24:39 commit 3e770d3
+6 runs to do, 3 at a time, 3 threads each
+start push_dr_mass seed 2  (log: /Users/apple/Documents/rl-arm-robustness/results/push_dr_mass/seed2/train.log)start push_dr_mass seed 0  (log: /Users/apple/Documents/rl-arm-robustness/results/push_dr_mass/seed0/train.log)start push_dr_mass seed 1  (log: /Users/apple/Documents/rl-arm-robustness/results/push_dr_mass/seed1/train.log)
+
+
+done  push_dr_mass seed 1
+start push_dr_all seed 0  (log: /Users/apple/Documents/rl-arm-robustness/results/push_dr_all/seed0/train.log)
+done  push_dr_mass seed 0
+start push_dr_all seed 1  (log: /Users/apple/Documents/rl-arm-robustness/results/push_dr_all/seed1/train.log)
+done  push_dr_mass seed 2
+start push_dr_all seed 2  (log: /Users/apple/Documents/rl-arm-robustness/results/push_dr_all/seed2/train.log)
+done  push_dr_all seed 2
+done  push_dr_all seed 1
+done  push_dr_all seed 0
+All done. 6 succeeded, 0 failed.
+END run_all exit=0 2026-12-25 17:50:45
+END evaluate exit=0 2026-12-25 17:53:48

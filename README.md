@@ -11,7 +11,7 @@ cd ~/Documents/rl-arm-robustness
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-python -m pytest -q tests          # HER buffer + normalizer tests
+python -m pytest -q tests          # HER buffer, normalizer and physics tests
 python -m scripts.check_setup      # envs, randomization, agent, rendering
 ```
 
@@ -73,9 +73,12 @@ To save time: `--seeds 0 1 2` and/or `--configs configs/push_baseline.yaml confi
 
 ## Results
 
-FetchReach was run on 16 Dec 2026 and FetchPush on 24 Dec 2026 (MacBook Pro with Apple M5, CPU only). Full setup, versions and run times are in [results/plots/summary.md](results/plots/summary.md).
+FetchReach was run on 16 Dec 2026 and FetchPush on 24 and 25 Dec 2026 (MacBook Pro with Apple M5, CPU only). Full setup, versions and run times are in [results/plots/summary.md](results/plots/summary.md).
 
-**Environment fix.** gymnasium-robotics 1.3.0/1.3.1 do not restore the robot's initial joint positions or mocap target on reset, so the gripper starts away from where goals are sampled. `envs/fetch.py` restores them, as 1.2.x did. All results below use this fix.
+**Two environment fixes**, both in `envs/fetch.py`. All results below use them.
+
+- **Reset:** gymnasium-robotics 1.3.0/1.3.1 do not restore the robot's initial joint positions or mocap target on reset, so the gripper starts away from where goals are sampled. The wrapper restores them, as 1.2.x did.
+- **Object mass (correction, 25 Dec 2026):** the randomization wrapper changed the object's weight, but MuJoCo kept using its old inertia, so a light block slid about 3 times too far and a heavy one stopped too early. FetchPush results published here before this fix were wrong for heavy_3x, light_0.3x and combined, and for everything trained with varied mass. After the fix, `push_dr_mass` and `push_dr_all` were retrained and all 15 runs were tested again. The earlier finding that no policy could handle a light object came from this bug. `tests/test_physics.py` now checks the physics.
 
 ### FetchReach: own SAC vs Stable-Baselines3
 
@@ -92,12 +95,12 @@ FetchReach was run on 16 Dec 2026 and FetchPush on 24 Dec 2026 (MacBook Pro with
 | Trained with | Seed 0 | Seed 1 | Seed 2 |
 | --- | --- | --- | --- |
 | push_baseline | 0.95 | 0.80 | 0.10 |
-| push_dr_mass | 0.50 | 1.00 | 0.70 |
+| push_dr_mass | 0.95 | 1.00 | 1.00 |
 | push_dr_friction | 0.95 | 1.00 | 1.00 |
 | push_dr_noise | 0.85 | 1.00 | 0.05 |
-| push_dr_all | 0.40 | 0.90 | 0.05 |
+| push_dr_all | 0.95 | 0.95 | 0.05 |
 
-Results depend strongly on the seed. push_dr_friction is the only setup where all three seeds ended at 0.95 or higher. push_baseline seed 2, push_dr_noise seed 2 and push_dr_all seed 2 ended at 0.10 or lower. push_dr_mass seeds 0 and 2 and push_dr_all seed 0 were still rising when training stopped.
+Results depend strongly on the seed. All three seeds of push_dr_mass and push_dr_friction ended at 0.95 or higher. Seed 2 of push_baseline, push_dr_noise and push_dr_all ended at 0.10 or lower.
 
 ### FetchPush under unseen physics
 
@@ -105,34 +108,36 @@ Results depend strongly on the seed. push_dr_friction is the only setup where al
 
 | Trained with | default | heavy_3x | light_0.3x | slippery_0.3x | grippy_2x | noisy | combined |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| push_baseline | 0.67 ± 0.37 | 0.69 ± 0.41 | 0.18 ± 0.09 | 0.25 ± 0.12 | 0.58 ± 0.33 | 0.13 ± 0.12 | 0.17 ± 0.15 |
-| push_dr_mass | 0.73 ± 0.19 | 0.75 ± 0.17 | 0.21 ± 0.04 | 0.23 ± 0.13 | 0.49 ± 0.32 | 0.21 ± 0.10 | 0.19 ± 0.12 |
-| push_dr_friction | 0.97 ± 0.02 | 1.00 ± 0.00 | 0.15 ± 0.02 | 0.54 ± 0.09 | 0.83 ± 0.09 | 0.23 ± 0.05 | 0.23 ± 0.08 |
-| push_dr_noise | 0.63 ± 0.42 | 0.66 ± 0.44 | 0.07 ± 0.02 | 0.19 ± 0.12 | 0.55 ± 0.38 | 0.60 ± 0.41 | 0.67 ± 0.43 |
-| push_dr_all | 0.45 ± 0.38 | 0.55 ± 0.37 | 0.13 ± 0.10 | 0.12 ± 0.14 | 0.44 ± 0.34 | 0.50 ± 0.36 | 0.53 ± 0.39 |
+| push_baseline | 0.67 ± 0.37 | 0.67 ± 0.39 | 0.69 ± 0.41 | 0.25 ± 0.12 | 0.58 ± 0.33 | 0.13 ± 0.12 | 0.06 ± 0.07 |
+| push_dr_mass | 0.97 ± 0.02 | 0.95 ± 0.04 | 0.98 ± 0.03 | 0.37 ± 0.11 | 0.77 ± 0.13 | 0.23 ± 0.05 | 0.16 ± 0.07 |
+| push_dr_friction | 0.97 ± 0.02 | 0.97 ± 0.02 | 1.00 ± 0.00 | 0.54 ± 0.09 | 0.83 ± 0.09 | 0.23 ± 0.05 | 0.16 ± 0.08 |
+| push_dr_noise | 0.63 ± 0.42 | 0.64 ± 0.43 | 0.68 ± 0.45 | 0.19 ± 0.12 | 0.55 ± 0.38 | 0.60 ± 0.41 | 0.42 ± 0.25 |
+| push_dr_all | 0.65 ± 0.45 | 0.67 ± 0.46 | 0.67 ± 0.46 | 0.28 ± 0.18 | 0.59 ± 0.37 | 0.66 ± 0.45 | 0.49 ± 0.33 |
 
 Mean ± std over 3 seeds, 50 episodes per condition and seed, final checkpoint. Every seed is listed in [summary.md](results/plots/summary.md). Much of the spread comes from whether a seed learned the task at all.
 
-To separate robustness from failing to learn, the table below keeps only the 9 of 15 runs that reach at least 0.85 on default physics. This cut was chosen after seeing the results.
+To separate robustness from failing to learn, the table below keeps only the 12 of 15 runs that reach at least 0.85 on default physics. This cut was chosen after seeing the first set of results. Here the 12 runs score 0.88 or higher and the other 3 score 0.14 or lower.
 
 | Test condition | Group | Runs | Lowest | Highest |
 | --- | --- | --- | --- | --- |
-| noisy | trained with noise | 3 | 0.82 | 0.96 |
-| noisy | the others | 6 | 0.06 | 0.36 |
-| combined | trained with noise | 3 | 0.98 | 0.98 |
-| combined | the others | 6 | 0.10 | 0.38 |
-| slippery_0.3x | push_dr_friction | 3 | 0.46 | 0.66 |
-| slippery_0.3x | the others | 6 | 0.22 | 0.42 |
-| light_0.3x | all | 9 | 0.08 | 0.28 |
+| noisy | trained with noise | 4 | 0.82 | 0.98 |
+| noisy | trained without noise | 8 | 0.06 | 0.30 |
+| combined | trained with noise | 4 | 0.60 | 0.72 |
+| combined | trained without noise | 8 | 0.00 | 0.26 |
+| slippery_0.3x | trained with varied friction | 5 | 0.40 | 0.66 |
+| slippery_0.3x | trained without varied friction | 7 | 0.22 | 0.50 |
+| light_0.3x | trained with varied mass | 5 | 0.94 | 1.00 |
+| light_0.3x | trained without varied mass | 7 | 0.96 | 1.00 |
+| heavy_3x | trained with varied mass | 5 | 0.92 | 1.00 |
+| heavy_3x | trained without varied mass | 7 | 0.90 | 1.00 |
 
-Among these 9 runs:
+Among these 12 runs:
 
-- **Noise:** the 3 runs trained with noise all score higher than the 6 trained without it, on both noisy and combined.
-- **Low friction:** the 3 push_dr_friction runs all score higher than the other 6, but the gap is small (lowest 0.46 against highest 0.42) and none is above 0.66.
-- **Light object:** no run is above 0.28, whatever it was trained on.
-- **Heavy object:** no run is below 0.96, including those trained without mass changes.
+- **Noise:** the 4 runs trained with noise all score higher than the 8 trained without it, on both noisy and combined. For each of those 8, noisy is the lowest score of the five single changes.
+- **Low friction:** no run is above 0.66. The 3 push_dr_friction runs score 0.46 to 0.66, but the groups overlap: one push_dr_mass run also reaches 0.50.
+- **Light and heavy object:** no run is below 0.90, including those trained without mass changes.
 
-**Limits of these numbers.** Three seeds per setup is few, and the spread between seeds is large, so differences between the means are not strong evidence on their own. The 9-run comparison rests on 3 runs against 6. Runs that had not learned by 1,000,000 steps may be slow rather than unable to learn. With 50 episodes, one episode is 0.02 of the success rate; learning-curve points use 20 episodes, so one episode is 0.05.
+**Limits of these numbers.** Three seeds per setup is few, and the spread between seeds is large, so differences between the means are not strong evidence on their own. The noise comparison rests on 4 runs against 8. Runs that had not learned by 1,000,000 steps may be slow rather than unable to learn. With 50 episodes, one episode is 0.02 of the success rate; learning-curve points use 20 episodes, so one episode is 0.05.
 
 ## Code
 

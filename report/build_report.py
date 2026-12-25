@@ -46,7 +46,12 @@ NOISE = ("push_dr_noise", "push_dr_all")
 CLEAN = [k for k in GOOD if k[0] not in NOISE]
 NOISY = [k for k in GOOD if k[0] in NOISE]
 FRIC = [k for k in GOOD if k[0] == "push_dr_friction"]
-NOFRIC = [k for k in GOOD if k[0] != "push_dr_friction"]
+ALLR = [k for k in GOOD if k[0] == "push_dr_all"]
+NOFRIC = [k for k in GOOD if k[0] not in ("push_dr_friction", "push_dr_all")]
+MASS = [k for k in GOOD if k[0] in ("push_dr_mass", "push_dr_all")]
+NOMASS = [k for k in GOOD if k not in MASS]
+BASE = [k for k in GOOD if k[0] == "push_baseline"]
+BAD = [k for k in RUNS if k not in GOOD]
 
 
 def vals(runs, cond):
@@ -72,13 +77,16 @@ def at(k, step, col="train_success"):
 
 # Claims made in the text; stop if the data ever changes.
 assert len(D) == 105 and all(float(P[k][-1]["step"]) == 1e6 for k in RUNS)
-assert (len(GOOD), len(CLEAN), len(NOISY), len(FRIC)) == (9, 6, 3, 3)
+assert (len(GOOD), len(CLEAN), len(NOISY), len(FRIC), len(ALLR), len(NOFRIC)) == (12, 8, 4, 3, 2, 7)
+assert (len(MASS), len(NOMASS), len(BASE)) == (5, 7, 2)
+assert BAD == [("push_baseline", 2), ("push_dr_noise", 2), ("push_dr_all", 2)]
 assert min(vals(NOISY, "noisy")) > max(vals(CLEAN, "noisy"))
 assert min(vals(NOISY, "combined")) > max(vals(CLEAN, "combined"))
-assert min(vals(FRIC, "slippery_0.3x")) > max(vals(NOFRIC, "slippery_0.3x"))
-assert [k for k in RUNS if final(k) <= 0.10] == [("push_baseline", 2), ("push_dr_noise", 2), ("push_dr_all", 2)]
-assert all(final((e, s)) >= 0.95 for e, s in FRIC)
-assert st.mean(vals(CLEAN, "light_0.3x")) <= st.mean(vals(CLEAN, "noisy"))
+assert all(D[(*k, "noisy")] < min(D[(*k, c)] for c in CONDS[1:5]) for k in CLEAN)  # noise is each one's worst
+assert all(D[(*k, "slippery_0.3x")] < min(D[(*k, c)] for c in CONDS if c != "slippery_0.3x") for k in NOISY)
+assert D["push_dr_mass", 2, "slippery_0.3x"] == max(vals(NOFRIC, "slippery_0.3x")) > min(vals(FRIC, "slippery_0.3x"))
+assert [k for k in RUNS if final(k) <= 0.10] == BAD and all(final(k) >= 0.80 for k in GOOD)
+assert all(final((e, s)) >= 0.95 for e in ("push_dr_mass", "push_dr_friction") for s in SEEDS)
 B0 = P[("push_baseline", 0)]
 PEAK = max(B0, key=lambda r: float(r["critic_loss"]))
 assert int(float(PEAK["step"])) == 260000
@@ -162,19 +170,22 @@ T_MEAN = table(["Training setup"] + CNAME,
                [[e] + [f"{st.mean(v):.2f}<span class=sd> ± {st.pstdev(v):.2f}</span>"
                        for c in CONDS for v in [[D[e, s, c] for s in SEEDS]]] for e in SETUPS], "num small")
 T_GROUP = table(["Test condition", "Runs compared", "Success, lowest–highest"], [
-    ["noisy", "3 trained with noise", rng(NOISY, "noisy")],
-    ["", "6 trained without noise", rng(CLEAN, "noisy")],
-    ["combined", "3 trained with noise", rng(NOISY, "combined")],
-    ["", "6 trained without noise", rng(CLEAN, "combined")],
+    ["noisy", "4 trained with noise", rng(NOISY, "noisy")],
+    ["", "8 trained without noise", rng(CLEAN, "noisy")],
+    ["combined", "4 trained with noise", rng(NOISY, "combined")],
+    ["", "8 trained without noise", rng(CLEAN, "combined")],
     ["slippery ×0.3", "3 trained with friction only", rng(FRIC, "slippery_0.3x")],
-    ["", "6 others", rng(NOFRIC, "slippery_0.3x")],
-    ["light ×0.3", "all 9", rng(GOOD, "light_0.3x")],
-    ["heavy ×3", "all 9", rng(GOOD, "heavy_3x")]])
+    ["", "2 trained with everything", rng(ALLR, "slippery_0.3x")],
+    ["", "7 trained without varied friction", rng(NOFRIC, "slippery_0.3x")],
+    ["light ×0.3", "5 trained with varied mass", rng(MASS, "light_0.3x")],
+    ["", "7 trained without varied mass", rng(NOMASS, "light_0.3x")],
+    ["heavy ×3", "5 trained with varied mass", rng(MASS, "heavy_3x")],
+    ["", "7 trained without varied mass", rng(NOMASS, "heavy_3x")]])
 T_SEEDS = table(["Training setup", "Seed"] + CNAME,
                 [[e if s == 0 else "", s] + [f"{D[e, s, c]:.2f}" for c in CONDS] for e, s in RUNS], "num small")
 sps = [float(P[k][-1]["steps_per_sec"]) for k in RUNS]
 mins = [float(P[k][-1]["minutes"]) for k in RUNS]
-A1 = ("push_dr_all", 1)
+FIRST = [next(int(float(r["step"])) for r in P[k] if float(r["eval_success"]) >= 0.5) for k in GOOD]
 
 HTML = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <title>Robust Robot-Arm Manipulation with SAC + HER: Project Report</title><meta name="author" content="Nishanth Dineshkumar">
@@ -202,11 +213,12 @@ figcaption {{ font-size: 9.6pt; margin-top: 3pt; }}
 
 <h2>1&ensp;Overview</h2>
 <p>I implemented goal-conditioned Soft Actor-Critic (SAC) with Hindsight Experience Replay (HER) from scratch in PyTorch, and used it to ask one question: does a robot-arm policy trained in simulation still work when the physics changes, and does randomising the physics during training help? The robot is the 7-DoF Fetch arm in MuJoCo (Gymnasium-Robotics), on two tasks: FetchReach (move the gripper to a target point) and FetchPush (push a block to a target on the table).</p>
-<p><b>Main findings.</b> Among the policies that learned to push, the three trained with noise kept working under stronger noise ({rng(NOISY, "noisy")} success), while the six trained without it did not ({rng(CLEAN, "noisy")}). No training setup handled a much lighter block (at most {max(vals(GOOD, "light_0.3x")):.2f}). Whether a run learned the task at all depended strongly on the random seed.</p>
-<p><b>What changed since the first version.</b> The first version had one seed for each of two FetchPush setups, trained for 540,000 steps. This version replaces them with five setups, three seeds each, trained for the full 1,000,000 steps. Two earlier conclusions did not hold up:</p>
+<p><b>Main findings.</b> Among the 12 policies that learned to push, the four trained with noise kept working under stronger noise ({rng(NOISY, "noisy")} success), while the eight trained without it did not ({rng(CLEAN, "noisy")}). A block 0.3 or 3 times the normal mass was not a problem for any of them ({min(vals(GOOD, "light_0.3x") + vals(GOOD, "heavy_3x")):.2f} or higher), whether or not they had trained with varied mass. Very low friction stayed difficult for all of them (at most {max(vals(GOOD, "slippery_0.3x")):.2f}). Three of the 15 runs, all with seed 2, did not learn the task.</p>
+<p><b>Correction.</b> Earlier versions of this report contain wrong numbers. My code changed the block’s weight but not the inertia that MuJoCo used (Section 3.3), so all heavy, light and combined scores were wrong, and so was the training of the setups that vary the mass. I fixed this, retrained those six runs and tested all 15 policies again.</p>
+<p><b>What changed since the first version.</b> The first version had one seed for each of two FetchPush setups, trained for 540,000 steps. There are now five setups with three seeds each, trained for 1,000,000 steps. For the conclusions, this means:</p>
 <ul>
-<li><b>“Randomising everything from the start stopped learning.”</b> With more steps and seeds, one of three <code>push_dr_all</code> runs learned the task well, one partly and one not at all.</li>
-<li><b>“Noise did the most damage.”</b> For the policies that learned without noise in training, a light block did at least as much damage on average ({avg(CLEAN, "light_0.3x")} success, against {avg(CLEAN, "noisy")} with noise).</li>
+<li><b>“Randomising everything from the start stopped learning”</b> did not hold up. Two of three <code>push_dr_all</code> runs learned the task well and one did not learn it.</li>
+<li><b>“Noise did the most damage”</b> does hold for the policies trained without noise. The second version withdrew this because a light block seemed at least as harmful, but that came from the inertia bug.</li>
 </ul>
 
 <h2>2&ensp;Method</h2>
@@ -227,17 +239,18 @@ figcaption {{ font-size: 9.6pt; margin-top: 3pt; }}
 
 <h2>3&ensp;Robustness setup</h2>
 <h3>3.1&ensp;Physics randomisation during training</h3>
-<p>A wrapper changes the MuJoCo model at every reset. Object mass is scaled together with its inertia, and sliding friction is scaled on every contact surface. Gaussian noise is added to actions (then clipped to the valid range) and to the observation vector. The five FetchPush setups differ only in what is randomised:</p>
+<p>A wrapper changes the MuJoCo model at every reset. Object mass and inertia are scaled together, and sliding friction is scaled on every contact surface. Gaussian noise is added to actions (then clipped to the valid range) and to the observation vector. The five FetchPush setups differ only in what is randomised:</p>
 {table(["Setup", "Randomised during training"], [["push_baseline", "nothing (default physics)"], ["push_dr_mass", "object mass ×0.5–2.0"], ["push_dr_friction", "friction ×0.5–1.5"], ["push_dr_noise", "action noise σ = 0.05, observation noise σ = 5 mm"], ["push_dr_all", "all of the above"]])}
 <h3>3.2&ensp;Test conditions</h3>
 <p>Every policy is tested on default physics and on six conditions outside all the training ranges.</p>
 {table(["Condition", "Change from default physics"], [["default", "none"], ["heavy ×3 / light ×0.3", "object mass ×3 / ×0.3"], ["slippery ×0.3 / grippy ×2", "friction ×0.3 / ×2"], ["noisy", "action noise σ = 0.1, observation noise σ = 1 cm"], ["combined", "mass ×2.5, friction ×0.4, plus the noisy setting"]])}
-<h3>3.3&ensp;An environment bug</h3>
-<p>A scripted controller that moves the gripper straight to the goal succeeded in only 24% of FetchReach episodes under gymnasium-robotics 1.3.1. The cause: version 1.3 resets the simulation without restoring the robot’s initial joint positions and mocap target, so after each reset the gripper starts at about (1.435, 0.264, 0.786) instead of (1.342, 0.749, 0.535), while goals are still sampled around the latter. Restoring the initial state on reset, as version 1.2 did, brought the scripted controller to 100%. All results in this report use the fix.</p>
+<h3>3.3&ensp;Two environment bugs</h3>
+<p><b>Reset.</b> A scripted controller that moves the gripper straight to the goal succeeded in only 24% of FetchReach episodes under gymnasium-robotics 1.3.1. The cause: version 1.3 resets the simulation without restoring the robot’s initial joint positions and mocap target, so after each reset the gripper starts at about (1.435, 0.264, 0.786) instead of (1.342, 0.749, 0.535), while goals are still sampled around the latter. Restoring the initial state on reset, as version 1.2 did, brought the scripted controller to 100%.</p>
+<p><b>Object inertia.</b> This one was in my own wrapper. MuJoCo computes a free object’s inertia once, when the model is loaded, and I did not refresh it after changing the mass. The weight changed, but the block still accelerated like the original 2 kg one. I found it because the light-block results did not fit the physics: with sliding friction, a block released at speed <i>v</i> stops after about <i>v</i>²/(2μ<i>g</i>), whatever its mass. At 0.5 m/s that is 1.27 cm, but the ×0.3 block slid 3.98 cm and the ×3 block 0.45 cm. After refreshing the constants with <code>mj_setConst</code>, they slide 1.20 cm and 1.17 cm. New tests check this. The fix has no effect at normal mass, so the setups that never vary the mass did not need retraining. All results in this report use both fixes.</p>
 
 <h2>4&ensp;Experiments</h2>
 {table(["Runs", "Task", "Steps", "Seeds", "Time per run"], [["My SAC", "FetchReach", "30,000", "0, 1", "3 min"], ["SB3 SAC+HER", "FetchReach", "30,000", "0, 1", "4 min"], ["5 setups (Section 3.1)", "FetchPush", "1,000,000", "0, 1, 2", f"{min(mins):.0f}–{max(mins):.0f} min"]])}
-<p>Everything ran on the CPU of a MacBook Pro (Apple M5), with Python 3.9, PyTorch 2.8, MuJoCo 3.1.6, gymnasium-robotics 1.3.1 and Stable-Baselines3 (SB3) 2.7.1. FetchReach ran on 16 December 2026 and the 15 FetchPush runs on 24 December, three at a time. During training, each policy was evaluated deterministically on 20 episodes with default physics, every 2,500 steps (Reach) or 20,000 steps (Push). The final FetchPush policies were then tested for 50 episodes under each of the seven conditions, with the same episode seeds for every policy.</p>
+<p>Everything ran on the CPU of a MacBook Pro (Apple M5), with Python 3.9, PyTorch 2.8, MuJoCo 3.1.6, gymnasium-robotics 1.3.1 and Stable-Baselines3 (SB3) 2.7.1. FetchReach ran on 16 December 2026 and FetchPush three runs at a time: <code>push_baseline</code>, <code>push_dr_friction</code> and <code>push_dr_noise</code> on 24 December, <code>push_dr_mass</code> and <code>push_dr_all</code> on 25 December, after the inertia fix. During training, each policy was evaluated deterministically on 20 episodes with default physics, every 2,500 steps (Reach) or 20,000 steps (Push). The final FetchPush policies were then tested for 50 episodes under each of the seven conditions, with the same episode seeds for every policy.</p>
 
 <h2>5&ensp;Results</h2>
 <figure>{fig_curves()}<figcaption>Figure 1. Success on default physics during training, 20 episodes per point. Top left: FetchReach, two seeds each. Other panels: the five FetchPush setups, one line per seed.</figcaption></figure>
@@ -246,46 +259,46 @@ figcaption {{ font-size: 9.6pt; margin-top: 3pt; }}
 <h3>5.2&ensp;FetchPush: learning</h3>
 <p>Success at the last evaluation, after 1,000,000 steps:</p>
 {T_LEARN}
-<p>The seed mattered a great deal. In every setup except <code>push_dr_friction</code>, the best and worst seeds differed by at least {min(max(final((e, s)) for s in SEEDS) - min(final((e, s)) for s in SEEDS) for e in SETUPS if e != "push_dr_friction"):.2f}. <code>push_dr_friction</code> was the only setup where all three seeds ended at 0.95 or higher. Seed 2 of <code>push_baseline</code>, <code>push_dr_noise</code> and <code>push_dr_all</code> ended at 0.10 or lower. Three other runs (<code>push_dr_mass</code> seeds 0 and 2, <code>push_dr_all</code> seed 0) started late and were still improving when training stopped. A low score here therefore means “not learned within 1,000,000 steps”, not “unable to learn”.</p>
+<p>The seed mattered a great deal. In <code>push_baseline</code>, <code>push_dr_noise</code> and <code>push_dr_all</code>, two seeds ended at 0.80 or higher and seed 2 ended at 0.10 or lower. All three seeds of <code>push_dr_mass</code> and <code>push_dr_friction</code> ended at 0.95 or higher. The 12 runs that learned first reached 0.50 at very different times, between {min(FIRST):,} and {max(FIRST):,} steps, so a low score here means “not learned within 1,000,000 steps”, not “unable to learn”.</p>
 
 <h3>5.3&ensp;FetchPush under changed physics</h3>
 <figure>{fig_robust()}<figcaption>Figure 2. Success of the 15 final FetchPush policies in each test condition. Each dot is one seed.</figcaption></figure>
 {T_MEAN}
-<p>The table gives the mean and standard deviation over three seeds. These averages mix two things: how robust a policy is, and whether it learned the task at all. To look at robustness alone, I compared only the {len(GOOD)} of 15 runs that reached at least {CUT} on default physics. I chose this cut-off after seeing the results.</p>
+<p>The table gives the mean and standard deviation over three seeds. These averages mix two things: how robust a policy is, and whether it learned the task at all. To look at robustness alone, I compared only the {len(GOOD)} of 15 runs that reached at least {CUT} on default physics. I chose this cut-off after seeing the first set of results. Here the choice makes little difference: the {len(GOOD)} runs scored {min(vals(GOOD, "default")):.2f} or higher and the other three {max(vals(BAD, "default")):.2f} or lower.</p>
 {T_GROUP}
 <ul>
-<li><b>Noise.</b> Without noise in training, average success fell from {avg(CLEAN, "default")} on default physics to {avg(CLEAN, "noisy")} on noisy. All three policies trained with noise scored higher than all six trained without it, on both noisy and combined. The test noise was twice as strong as the training noise.</li>
-<li><b>Low friction.</b> The three friction-trained policies did best on the slippery surface, but the gap to the best of the others is small ({min(vals(FRIC, "slippery_0.3x")):.2f} against {max(vals(NOFRIC, "slippery_0.3x")):.2f}, or two episodes), and their average still fell from {avg(FRIC, "default")} to {avg(FRIC, "slippery_0.3x")}. <code>push_dr_all</code> seed 1 also trained with varied friction and scored only {D[(*A1, "slippery_0.3x")]:.2f}.</li>
-<li><b>Light block.</b> Every policy failed most of the time, including the ones trained with varied mass.</li>
-<li><b>Heavy block.</b> Every policy handled it, including the ones that never saw a change in mass.</li>
-<li><b>Everything randomised.</b> The one <code>push_dr_all</code> policy that learned well scored {D[(*A1, "default")]:.2f} on default, {D[(*A1, "noisy")]:.2f} on noisy and {D[(*A1, "combined")]:.2f} on combined, but only {D[(*A1, "light_0.3x")]:.2f} with a light block.</li>
+<li><b>Noise.</b> The eight policies trained without noise scored {rng(CLEAN, "default")} on default physics and {rng(CLEAN, "noisy")} on noisy. For each of them, noise was the most damaging of the five single changes. All four policies trained with noise scored higher than all eight, on both noisy and combined. The test noise was twice as strong as the training noise.</li>
+<li><b>Low friction.</b> No policy scored above {max(vals(GOOD, "slippery_0.3x")):.2f} on the slippery surface. The three friction-trained policies scored {rng(FRIC, "slippery_0.3x")}, but the groups overlap: one mass-trained policy also reached {max(vals(NOFRIC, "slippery_0.3x")):.2f}. These runs do not show clearly that randomising friction helped.</li>
+<li><b>Light and heavy block.</b> Every policy handled both, including the seven that never saw a change in mass.</li>
+<li><b>Everything randomised.</b> The two <code>push_dr_all</code> policies that learned scored {rng(ALLR, "default")} on default, {rng(ALLR, "noisy")} on noisy and {rng(ALLR, "combined")} on combined, but only {rng(ALLR, "slippery_0.3x")} on the slippery surface.</li>
 </ul>
-<p>My interpretation, which I have not tested: on a slippery surface the block slides further after each push, so a policy tuned to normal friction overshoots. Noise hurts because the policy acts on precise block and gripper positions, and observation noise of 1 cm is a fifth of the 5 cm success threshold. I do not yet have an explanation for the light block. With simple sliding friction, the distance a block slides after release does not depend on its mass, so the cause may lie in the contact with the gripper.</p>
+<p>My interpretation, which I have not tested: on a slippery surface the block slides further after each push, so a policy tuned to normal friction overshoots. Changing the mass does not change that distance, which fits the good light and heavy results. Noise hurts because the policy acts on precise block and gripper positions, and observation noise of 1 cm is a fifth of the 5 cm success threshold.</p>
 
 <h2>6&ensp;What I learned and the difficulties</h2>
 <ul>
-<li><b>One seed is not a result.</b> My first <code>push_dr_all</code> run suggested that randomising everything stops learning. With three seeds and more steps, that conclusion turned out to be wrong.</li>
+<li><b>One seed is not a result.</b> My first <code>push_dr_all</code> run suggested that randomising everything stops learning. With three seeds and more steps, two of three runs learned.</li>
 <li><b>Separate “did not learn” from “not robust”.</b> The averages alone hide the effect of noise training, because one seed in each noise setup never learned the task.</li>
 <li><b>Sparse rewards need patience.</b> Most FetchPush runs stayed near 5% success for hundreds of thousands of steps before improving. The relabelling indices were easy to get wrong, so I wrote unit tests for the buffer.</li>
 <li><b>The policy’s log-probability is numerically fragile.</b> The textbook form of the tanh correction gives NaN or infinity near ±1; the stable form and the clamp on log σ avoid this.</li>
 <li><b>Logs explain more than the success curve.</b> They showed the early Q-value overestimation in FetchReach. In <code>push_baseline</code> seed 0, the critic loss peaked ({float(PEAK["critic_loss"]):.2f} at 260,000 steps) before evaluation success first rose (320,000 steps).</li>
 <li><b>Time limits are not real endings.</b> Treating the 50-step limit as termination would bias the value estimates, so the critic target has no termination mask.</li>
 <li><b>Check the environment, not only the agent.</b> A scripted controller exposed a reset bug in the simulator package itself (Section 3.3).</li>
+<li><b>Check that a randomised parameter really changes the physics.</b> The mass value in the model was right, but the motion was wrong. I reported a “light block problem” that was my own bug. Comparing one sliding block with a textbook formula would have caught it before training.</li>
 <li><b>Compute is the main limit.</b> At about {st.mean(sps):.0f} steps per second per run on a laptop CPU, three at a time, the 15 FetchPush runs took about 11 hours.</li>
 </ul>
 
 <h2>7&ensp;Conclusions</h2>
 <ol>
 <li><b>My SAC implementation works.</b> It solves FetchReach as reliably as SB3 with the same main settings, and it can learn FetchPush.</li>
-<li><b>A policy trained on one physics setting is fragile.</b> The two <code>push_baseline</code> policies that learned scored {rng([k for k in GOOD if k[0] == "push_baseline"], "default")} on default physics, but {rng([k for k in GOOD if k[0] == "push_baseline"], "noisy")} with noise and {rng([k for k in GOOD if k[0] == "push_baseline"], "light_0.3x")} with a light block.</li>
-<li><b>Policies trained with noise handled stronger noise.</b> This is the clearest effect in the study: the two groups do not overlap. It still rests on three runs against six.</li>
-<li><b>Randomisation did not fix everything.</b> Varying the mass from ×0.5 to ×2.0 did not prepare any policy for a block at ×0.3.</li>
-<li><b>Learning itself is not yet reliable.</b> Six of the 15 runs did not reach {CUT} on default physics within 1,000,000 steps. This is the reliability problem behind my research plan: a learned model needs a way to tell when its inputs have moved outside what it was trained on, and a safe fallback when they have.</li>
+<li><b>A policy trained on one physics setting is fragile to some changes, not all.</b> The two <code>push_baseline</code> policies that learned scored {rng(BASE, "default")} on default physics and {rng(BASE, "light_0.3x")} with a light block, but {rng(BASE, "slippery_0.3x")} on a slippery surface and {rng(BASE, "noisy")} with noise.</li>
+<li><b>Policies trained with noise handled stronger noise.</b> This is the clearest effect in the study: the two groups do not overlap. It still rests on four runs against eight.</li>
+<li><b>Randomisation did not fix everything.</b> Varying the friction from ×0.5 to ×1.5 did not make any policy reliable at ×0.3, and the policies handled mass changes without mass randomisation.</li>
+<li><b>Learning itself is not yet reliable.</b> Three of the 15 runs did not reach {CUT} on default physics within 1,000,000 steps. This is the reliability problem behind my research plan: a learned model needs a way to tell when its inputs have moved outside what it was trained on, and a safe fallback when they have.</li>
 </ol>
-<p><b>Limits.</b> Three seeds per setup is few, and the spread between seeds is large, so differences between the averages are weak evidence. The comparison of nine runs uses a cut-off chosen after seeing the results. With 50 test episodes, one episode is 0.02 of the success rate, so small differences should not be read as real. All results are in simulation.</p>
-<p><b>Next experiments.</b> (1) Add more seeds, and fix the cut-off for “learned” in advance. (2) Train longer, to see whether the slow runs catch up. (3) Find out why light blocks fail, by recording how far the block moves after each push. (4) Start from a trained default-physics policy and widen the randomisation gradually (a curriculum). (5) Test whether a simple check on the input, such as its distance from the training data, can predict the episodes in which the policy will fail.</p>
+<p><b>Limits.</b> Three seeds per setup is few, and the spread between seeds is large, so differences between the averages are weak evidence. The comparison of 12 runs uses a cut-off chosen after seeing the results. With 50 test episodes, one episode is 0.02 of the success rate, so small differences should not be read as real. All results are in simulation.</p>
+<p><b>Next experiments.</b> (1) Add more seeds, and fix the cut-off for “learned” in advance. (2) Train longer, to see whether the three runs that did not learn catch up. (3) Train with a wider friction range, since the slippery surface was the weakest condition for every noise-trained policy. (4) Start from a trained default-physics policy and widen the randomisation gradually (a curriculum). (5) Test whether a simple check on the input, such as its distance from the training data, can predict the episodes in which the policy will fail.</p>
 
-<h2>Appendix: every FetchPush run</h2>
+<h2 style="break-before: page">Appendix: every FetchPush run</h2>
 <p>Success rate over 50 test episodes, final policy after 1,000,000 steps.</p>
 {T_SEEDS}
 </body></html>"""
